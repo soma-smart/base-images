@@ -12,7 +12,8 @@
 // 5 min à 1 h, et le gate des lookups est rouge en permanence (registre Azure privé de `devlens`,
 // `aquasecurity/trivy-action`). Quatre familles de mises à jour, uniformes sur les dépôts qui portent le topic :
 //   1. digest de la base DHI interne  -> automerge (gate = ci-docker-build sur PR)
-//   2. github-actions (SHA-pinnées)   -> automerge minor/patch/digest, majors en dashboard
+//   2. github-actions (SHA-pinnées)   -> automerge minor/patch (matures 3j) et digest (sans délai) des seules actions
+//      actions/*, github/*, docker/* ; les autres en PR revue ; majors en dashboard
 //   3. deps applicatives (pip/pep621) -> mineur/patch automerge (matures 3j), majeur en PR
 //   4. épingles regex (custom.regex)  -> JAMAIS d'automerge, majeurs en dashboard
 //      (exception : daemon multica, gh et claude-code de multica-runtime, automerge mineur/patch,
@@ -487,14 +488,43 @@ module.exports = {
       enabled: false,
     },
     {
+      // ⚠️ MATURATION 3 j, comme les deps pip/pep621 : une action s'EXÉCUTE dans les workflows des apps, qui ont à
+      // portée `GITOPS_BUMPER_APP_PRIVATE_KEY` (PR dans infra-datacenter-docs) et les identifiants Harbor
+      // d'écriture, souvent sur des runners du cluster (`onprem-dev-agent`, `onprem-dev-multica-runtime`). Sans
+      // délai, une version d'action piégée était mergée le jour même, sans revue (org Free : aucune protection de
+      // branche ne rattrape). Audit du 2026-12-03 :
+      // infra-datacenter-docs/docs/audits/2026-12/renovate-automerge-etat-des-lieux.md.
+      // ⚠️ Ce que la maturité NE couvre PAS (résiduel accepté pour les éditeurs de premier rang, règle suivante) :
+      //  - l'âge mesuré est celui du COMMIT ciblé par le tag (`github-tags` : `committedDate`, ou `tagger.date`
+      //    d'un tag annoté, que l'auteur contrôle), pas la date de publication du tag. Un tag neuf posé sur un
+      //    vieux commit passe tout de suite ;
+      //  - les updates `digest` (tag DÉPLACÉ, la classe tj-actions) sont ajoutés après la sélection de release
+      //    (`lookup/index.ts`) et ne passent jamais par le filtre de maturité : ils sont auto-mergés sans délai.
+      // `pinDigest` et `pinDigests: true` ci-dessous sont inertes (défaut préexistant : `matchUpdateTypes` est
+      // faux au niveau de la dépendance, cf. le piège décrit pour `dockerfile` plus haut) ; non traité ici.
       description:
-        "github-actions (SHA-pinnees) : automerge minor/patch/digest, gate = CI du repo",
+        "github-actions (SHA-pinnees) : automerge minor/patch/digest (matures 3j), gate = CI du repo",
       matchManagers: ["github-actions"],
       matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
       pinDigests: true,
       automerge: true,
       automergeType: "pr",
       platformAutomerge: false,
+      minimumReleaseAge: "3 days",
+    },
+    {
+      // Automerge réservé aux éditeurs de premier rang (GitHub, Docker). Toute autre action — un mainteneur
+      // tiers, la classe des compromissions d'actions connues — garde une PR, revue à la main : c'est la
+      // politique d'infra-datacenter-docs (#1464), où le code d'une action n'est inspecté par aucun gate.
+      // Constaté sur 90 jours (au 2026-12-03), sur les 12 dépôts portant le topic : les bumps d'actions
+      // auto-mergés étaient tous `actions/*`. Hors topic (dépôts non traités par cette boucle aujourd'hui), on en
+      // trouve aussi des `docker/*` et des tierces (`renovatebot/github-action`). ⚠️ Motifs NÉGATIFS seuls = « tout sauf »
+      // (lib/util/string-match.ts) ; `matchPackageNames` lit le nom `owner/repo` de l'action.
+      description: "github-actions hors actions/github/docker : PR revue, pas d'automerge",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
+      matchPackageNames: ["!actions/**", "!github/**", "!docker/**"],
+      automerge: false,
     },
     {
       description: "github-actions majors : revue via Dependency Dashboard",
