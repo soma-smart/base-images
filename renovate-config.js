@@ -487,14 +487,35 @@ module.exports = {
       enabled: false,
     },
     {
+      // ⚠️ MATURATION 3 j, comme les deps pip/pep621 : une action s'EXÉCUTE dans les workflows des apps, qui ont à
+      // portée `GITOPS_BUMPER_APP_PRIVATE_KEY` (PR dans infra-datacenter-docs) et les identifiants Harbor
+      // d'écriture, souvent sur des runners du cluster (`onprem-dev-agent`, `onprem-dev-multica-runtime`). Sans
+      // délai, une release d'action piégée publiée le matin était mergée le jour même, sans revue (org Free :
+      // aucune protection de branche ne rattrape). Audit du 2026-12-03 :
+      // infra-datacenter-docs/docs/audits/2026-12/renovate-automerge-etat-des-lieux.md. Un `digest`/`pinDigest`
+      // n'a pas d'horodatage : sous `timestamp-optional` il passe sans délai, comme avant.
       description:
-        "github-actions (SHA-pinnees) : automerge minor/patch/digest, gate = CI du repo",
+        "github-actions (SHA-pinnees) : automerge minor/patch/digest (matures 3j), gate = CI du repo",
       matchManagers: ["github-actions"],
       matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
       pinDigests: true,
       automerge: true,
       automergeType: "pr",
       platformAutomerge: false,
+      minimumReleaseAge: "3 days",
+    },
+    {
+      // Automerge réservé aux éditeurs de premier rang (GitHub, Docker). Toute autre action — un mainteneur
+      // tiers, la classe des compromissions d'actions connues — garde une PR, revue à la main : c'est la
+      // politique d'infra-datacenter-docs (#1464), où le code d'une action n'est inspecté par aucun gate.
+      // Constaté sur 90 jours (au 2026-12-03) : les 5 bumps d'actions auto-mergés étaient tous `actions/*`, donc
+      // la restriction ne retire aucun automerge observé. ⚠️ Motifs NÉGATIFS seuls = « tout sauf »
+      // (lib/util/string-match.ts) ; `matchPackageNames` lit le nom `owner/repo` de l'action.
+      description: "github-actions hors actions/github/docker : PR revue, pas d'automerge",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest", "pinDigest"],
+      matchPackageNames: ["!actions/**", "!github/**", "!docker/**"],
+      automerge: false,
     },
     {
       description: "github-actions majors : revue via Dependency Dashboard",
