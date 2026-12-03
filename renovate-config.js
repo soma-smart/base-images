@@ -12,7 +12,7 @@
 // 5 min à 1 h, et le gate des lookups est rouge en permanence (registre Azure privé de `devlens`,
 // `aquasecurity/trivy-action`). Quatre familles de mises à jour, uniformes sur les dépôts qui portent le topic :
 //   1. digest de la base DHI interne  -> automerge (gate = ci-docker-build sur PR)
-//   2. github-actions (SHA-pinnées)   -> automerge minor/patch/digest (matures 3j) des seules actions
+//   2. github-actions (SHA-pinnées)   -> automerge minor/patch (matures 3j) et digest (sans délai) des seules actions
 //      actions/*, github/*, docker/* ; les autres en PR revue ; majors en dashboard
 //   3. deps applicatives (pip/pep621) -> mineur/patch automerge (matures 3j), majeur en PR
 //   4. épingles regex (custom.regex)  -> JAMAIS d'automerge, majeurs en dashboard

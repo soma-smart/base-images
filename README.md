@@ -139,7 +139,7 @@ renovate.yml (cron/dispatch)       ▼
 |---|---|
 | `…/base/python` (digest interne) | **automerge** digest/pin (gate = `ci-docker-build`). ⚠️ La règle `pinDigests` est **séparée** de la règle `automerge` : `pinDigests` derrière un `matchUpdateTypes` **ne génère pas** le pin (piège Renovate). |
 | `python` (builder slim public) | `enabled: false` — stage jeté, CVE non shippées, volontairement non suivi. |
-| `github-actions` | automerge minor/patch/digest (SHA-pinnées, matures 3 j) pour `actions/*`, `github/*`, `docker/*` seulement ; autres actions → PR revue ; **majors** → Dependency Dashboard. |
+| `github-actions` | automerge minor/patch (matures 3 j) et digest (sans délai), SHA-pinnées, pour `actions/*`, `github/*`, `docker/*` seulement ; autres actions → PR revue ; **majors** → Dependency Dashboard. |
 | `pip` / `pep621` | **PR, revue humaine** (pas d'automerge). |
 
 `prHourlyLimit: 0` : le bump de digest de base n'est jamais rate-limité.
