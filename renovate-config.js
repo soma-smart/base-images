@@ -79,7 +79,7 @@ module.exports = {
   //
   // ⚠️ Ça n'affaiblit aucune protection sur les PR relues par un humain : là où le timestamp existe
   // (`github-releases`), le seuil de 3 jours continue de s'appliquer. Là où il n'existe
-  // pas, il ne protégeait rien — il bloquait. ⚠️ `deb` n'en fournit PAS : claude-code n'a
+  // pas, il ne protégeait rien — il bloquait. ⚠️ `deb` n'en fournit PAS (lecture du 2026-11-26, non revérifiée le 2026-12-06) : claude-code n'a
   // aucune maturation côté Renovate (cf. la dernière packageRule). `github-release-attachments`
   // (daemon multica) en fournit un, contrairement à ce qu'affirmait la lecture du 2026-11-26 :
   // démenti le 2026-12-06 (code de la datasource, et multica-runtime #99, #110, #112 ouvertes à
@@ -649,7 +649,8 @@ module.exports = {
       // d'une release compromise, alors que le daemon porte un jeton d'écriture.
       // ⚠️ UNE exception, explicite et nommée, en fin de liste : daemon multica, gh et claude-code de
       // multica-runtime (décision de Gautier du 2026-11-26 ; la relecture humaine du hash du daemon
-      // disparaît ; seule la maturité de 3 jours, vérifiée au déploiement, protège d'une release compromise).
+      // disparaît ; seule la maturité de 3 jours — appliquée par Renovate pour le daemon et gh, revérifiée
+      // au déploiement pour les trois — protège d'une release compromise).
       automerge: false,
     },
     {
@@ -699,14 +700,15 @@ module.exports = {
       // `github-release-attachments` (daemon) en fournissent un — l'affirmation contraire du
       // 2026-11-26 sur le daemon est démentie le 2026-12-06 par le code (Renovate 43.288.0,
       // `releaseTimestampSupport = true`) et au vivant (multica-runtime #99, #110, #112 ouvertes à
-      // plus de 3 jours de la release) ; `deb` (claude-code) NON, sa PR est auto-mergée sans délai.
+      // plus de 3 jours de la release) ; `deb` (claude-code) NON (non revérifié le 2026-12-06), sa PR est auto-mergée sans délai.
       // Les 3 jours sont REVÉRIFIÉS à la source (release GitHub, npm) par auto-merge-infra de
       // multica-runtime avant tout DÉPLOIEMENT : seul verrou pour claude-code, second pour le daemon.
       // ⚠️ Daemon en 0.x : Renovate classe 0.x → 0.y en `minor`, donc ces montées (potentiellement
       // cassantes) sont auto-mergées ; « majeur au Dashboard » ne jouera qu'au passage en 1.0.
       // Risque accepté : gate de couplage de version côté infra + sauvegarde PreSync de multica-pg.
       // ⚠️ Plus de relecture humaine du hash du daemon : version et hash viennent de la même
-      // release, seule la maturité vérifiée au déploiement protège d'une release compromise (accepté).
+      // release, seule la maturité (appliquée par Renovate, revérifiée au déploiement) protège d'une
+      // release compromise (accepté).
       // ⚠️ Majeur exclu : il reste en Dependency Dashboard (règle « majeur » ci-dessus).
       // ⚠️ Trivy (`TRIVY_VERSION`, CI seulement) reste humain : sa datasource docker n'a pas
       // d'horodatage, et rien en aval ne revérifierait les 3 jours (il n'est pas déployé).
