@@ -79,10 +79,11 @@ module.exports = {
   //
   // ⚠️ Ça n'affaiblit aucune protection sur les PR relues par un humain : là où le timestamp existe
   // (`github-releases`), le seuil de 3 jours continue de s'appliquer. Là où il n'existe
-  // pas, il ne protégeait rien — il bloquait. ⚠️ `deb` et `github-release-attachments`
-  // n'en fournissent PAS (vérifié le 2026-11-26 dans le code de Renovate : aucun
-  // `releaseTimestamp` dans ces deux datasources) : claude-code et le daemon multica n'ont
-  // aucune maturation côté Renovate (cf. la dernière packageRule).
+  // pas, il ne protégeait rien — il bloquait. ⚠️ `deb` n'en fournit PAS : claude-code n'a
+  // aucune maturation côté Renovate (cf. la dernière packageRule). `github-release-attachments`
+  // (daemon multica) en fournit un, contrairement à ce qu'affirmait la lecture du 2026-11-26 :
+  // démenti le 2026-12-06 (code de la datasource, et multica-runtime #99, #110, #112 ouvertes à
+  // plus de 3 jours de la release).
   // ⚠️ L'observable existe et il est nouveau : sous `timestamp-optional`, Renovate
   // émet un `logger.once.warn` « Some release(s) did not have a releaseTimestamp …
   // proceeding », qui remonte dans « Repository Problems » du Dashboard. Il dit
@@ -204,8 +205,8 @@ module.exports = {
       // ⚠️ Même racine de confiance que `checksums.txt` : ce hash ne protège pas d'une
       // release recoupée AVANT la PR. Depuis le 2026-11-26 (décision de Gautier) la PR est
       // AUTO-MERGÉE (cf. dernière packageRule) : plus de relecture humaine du hash, seule la
-      // maturité de 3 jours, revérifiée en aval par auto-merge-infra de multica-runtime (Renovate
-      // n'en applique aucune ici : `github-release-attachments` n'a pas d'horodatage), protège
+      // maturité de 3 jours, appliquée ici par la règle « Épingles regex » (`github-release-attachments`
+      // est horodatée) puis revérifiée en aval par auto-merge-infra de multica-runtime, protège
       // d'une release compromise (minor/patch, multica-runtime seulement). Le gate `sha256sum -c` du build attrape, lui, une release
       // recoupée APRÈS le merge ; un `MULTICA_SHA256` changé seul (même version) est un update
       // `digest`, hors minor/patch : il reste humain. Ne pas retirer l'épingle du hash.
@@ -643,7 +644,8 @@ module.exports = {
       // ⚠️ `false` force la relecture humaine des épingles regex — HORS l'exception ci-dessous
       // (multica-runtime : daemon, gh, claude-code en minor/patch). Pour le daemon, version et
       // hash viennent de la même source, donc la PR sort verte : sans relecture, seule la
-      // maturité de 3 jours, REVÉRIFIÉE AU DÉPLOIEMENT par auto-merge-infra (aucune ici), protège
+      // maturité de 3 jours (ici pour le daemon et gh ; pour claude-code, seulement REVÉRIFIÉE AU
+      // DÉPLOIEMENT par auto-merge-infra), protège
       // d'une release compromise, alors que le daemon porte un jeton d'écriture.
       // ⚠️ UNE exception, explicite et nommée, en fin de liste : daemon multica, gh et claude-code de
       // multica-runtime (décision de Gautier du 2026-11-26 ; la relecture humaine du hash du daemon
@@ -666,8 +668,10 @@ module.exports = {
       // validate-manifests.py). Plan :
       // soma-smart/infra-datacenter-docs, docs/superpowers/plans/2026-11-26-multica-mise-a-jour-couplee.md.
       // Quotidien depuis le 2026-12-06 (décision de Gautier) : le lundi seul retardait une version
-      // mûre jusqu'à 6 jours. La fenêtre 06:00-07:59 UTC ne prend que le passage de 06:00 de ce
-      // dépôt (cron `0 6,12,18 * * *`) et celui de 06:23 de l'infra, et absorbe un cron retardé.
+      // mûre de près d'une semaine. La fenêtre 06:00-07:59 UTC ne prend, pour la CRÉATION d'une
+      // branche, que le passage de 06:00 de ce dépôt (cron `0 6,12,18 * * *`) et celui de 06:23 de
+      // l'infra, et absorbe un cron retardé. Une branche déjà ouverte est retargetée, rebasée et
+      // auto-mergée à TOUT passage (`updateNotScheduled` et `automergeSchedule` par défaut).
       // ⚠️ Ne touche ni à la maturation ni à l'automerge. La maturation de 3 jours vient de la règle
       // « Épingles regex » (`github-release-attachments` EST horodatée : constaté sur multica-runtime
       // #99, #110, #112, toutes ouvertes à plus de 3 jours de la release) ; l'automerge vient de la
