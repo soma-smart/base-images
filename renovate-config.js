@@ -628,9 +628,10 @@ module.exports = {
       // Maturation supply-chain, comme pip/pep621 : on n'ouvre pas de PR sur une
       // version publiée il y a moins de 3 jours (protection contre un paquet
       // compromis ou retiré juste après publication). ⚠️ Ne s'applique qu'aux
-      // datasources qui fournissent un horodatage (`github-releases` : gh, Trivy non) ;
-      // `deb` (claude-code) et `github-release-attachments` (daemon) n'en ont pas, donc
-      // aucun délai pour eux ici (cf. `minimumReleaseAgeBehaviour` plus haut).
+      // datasources qui fournissent un horodatage (`github-releases` : gh ;
+      // `github-release-attachments` : daemon, constaté le 2026-12-06 ; Trivy non) ;
+      // `deb` (claude-code) n'en a pas, donc aucun délai pour lui ici (cf.
+      // `minimumReleaseAgeBehaviour` plus haut).
       description: "Épingles regex — maturation 3j, pas d'automerge (sauf runtime Multica, dernière règle)",
       matchManagers: ["custom.regex"],
       minimumReleaseAge: "3 days",
@@ -658,22 +659,26 @@ module.exports = {
     {
       // Le daemon `multica` (MULTICA_VERSION de multica-runtime) doit monter AVEC le serveur
       // Multica, suivi côté infra par la règle `multica-ai/multica` de
-      // soma-smart/infra-datacenter-docs/renovate.json, planifiée le lundi (`* * * * 1`, UTC).
+      // soma-smart/infra-datacenter-docs/renovate.json, planifiée chaque jour à 06:00-07:59 UTC.
       // Même créneau ici, pour que les deux propositions arrivent ensemble au lieu de dériver :
       // le 2026-11-25, la PR du daemon visait 0.11.1 pendant que le serveur passait en 0.13.0.
       // Côté infra, un gate refuse tout écart de version entre les deux (volet V de
       // validate-manifests.py). Plan :
       // soma-smart/infra-datacenter-docs, docs/superpowers/plans/2026-11-26-multica-mise-a-jour-couplee.md.
-      // ⚠️ Ne touche ni à la maturation ni à l'automerge. Aucune maturation côté Renovate pour le
-      // daemon (`github-release-attachments` sans horodatage) ; l'automerge vient de la DERNIÈRE
-      // règle (daemon, gh,
-      // claude-code de multica-runtime, décision du 2026-11-26). Ce `schedule` ne régit que la
+      // Quotidien depuis le 2026-12-06 (décision de Gautier) : le lundi seul retardait une version
+      // mûre jusqu'à 6 jours. La fenêtre 06:00-07:59 UTC ne prend que le passage de 06:00 de ce
+      // dépôt (cron `0 6,12,18 * * *`) et celui de 06:23 de l'infra, et absorbe un cron retardé.
+      // ⚠️ Ne touche ni à la maturation ni à l'automerge. La maturation de 3 jours vient de la règle
+      // « Épingles regex » (`github-release-attachments` EST horodatée : constaté sur multica-runtime
+      // #99, #110, #112, toutes ouvertes à plus de 3 jours de la release) ; l'automerge vient de la
+      // DERNIÈRE règle (daemon, gh, claude-code de multica-runtime, décision du 2026-11-26). Ce
+      // `schedule` ne régit que la
       // création des branches : l'automerge peut survenir un autre jour, les fenêtres de
       // déploiement sont gardées en aval par auto-merge-infra (multica-runtime).
-      description: "Daemon multica : même créneau hebdomadaire que le serveur côté infra",
+      description: "Daemon multica : même créneau quotidien que le serveur côté infra",
       matchManagers: ["custom.regex"],
       matchPackageNames: ["multica-ai/multica"],
-      schedule: ["* * * * 1"],
+      schedule: ["* 6-7 * * *"],
     },
     {
       // Seule exception à « JAMAIS d'automerge » des épingles regex. Décision de Gautier du
@@ -686,11 +691,13 @@ module.exports = {
       // Gate de cet automerge-ci : le build de la PR (`sha256sum -c` du daemon, compilation de gh,
       // apt de la version EXACTE de claude-code, Trivy bloquant). La maturation de 3 jours (règle
       // « Épingles regex ») ne s'applique ici que si la datasource fournit un horodatage
-      // (`timestamp-optional` : sinon, aucun délai). Vérifié le 2026-11-26 dans le code de Renovate :
-      // `github-releases` (gh) en fournit un, `github-release-attachments` (daemon) et `deb`
-      // (claude-code) NON — ces deux PR sont donc auto-mergées sans délai. Les 3 jours sont
-      // REVÉRIFIÉS à la source (release GitHub, npm) par auto-merge-infra de multica-runtime avant
-      // tout DÉPLOIEMENT : c'est là, et seulement là, qu'ils tiennent pour ces deux paquets.
+      // (`timestamp-optional` : sinon, aucun délai). `github-releases` (gh) et
+      // `github-release-attachments` (daemon) en fournissent un — l'affirmation contraire du
+      // 2026-11-26 sur le daemon est démentie le 2026-12-06 par le code (Renovate 43.288.0,
+      // `releaseTimestampSupport = true`) et au vivant (multica-runtime #99, #110, #112 ouvertes à
+      // plus de 3 jours de la release) ; `deb` (claude-code) NON, sa PR est auto-mergée sans délai.
+      // Les 3 jours sont REVÉRIFIÉS à la source (release GitHub, npm) par auto-merge-infra de
+      // multica-runtime avant tout DÉPLOIEMENT : seul verrou pour claude-code, second pour le daemon.
       // ⚠️ Daemon en 0.x : Renovate classe 0.x → 0.y en `minor`, donc ces montées (potentiellement
       // cassantes) sont auto-mergées ; « majeur au Dashboard » ne jouera qu'au passage en 1.0.
       // Risque accepté : gate de couplage de version côté infra + sauvegarde PreSync de multica-pg.
