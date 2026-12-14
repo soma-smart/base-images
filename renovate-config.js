@@ -660,30 +660,27 @@ module.exports = {
       dependencyDashboardApproval: true,
     },
     {
-      // Le daemon `multica` (MULTICA_VERSION de multica-runtime) doit monter AVEC le serveur
-      // Multica, suivi côté infra par la règle `multica-ai/multica` de
-      // soma-smart/infra-datacenter-docs/renovate.json, planifiée chaque jour à 06:00-07:59 UTC.
-      // Même créneau ici, pour que les deux propositions arrivent ensemble au lieu de dériver :
-      // le 2026-11-25, la PR du daemon visait 0.11.1 pendant que le serveur passait en 0.13.0.
-      // Côté infra, un gate refuse tout écart de version entre les deux (volet V de
-      // validate-manifests.py). Plan :
+      // Le daemon `multica` (MULTICA_VERSION de multica-runtime) monte AVEC le serveur Multica,
+      // suivi côté infra par la règle `multica-ai/multica` de
+      // soma-smart/infra-datacenter-docs/renovate.json (même `schedule`). Côté infra, un gate refuse
+      // tout écart de version entre les deux (volet V de validate-manifests.py). Plan :
       // soma-smart/infra-datacenter-docs, docs/superpowers/plans/2026-11-26-multica-mise-a-jour-couplee.md.
-      // Quotidien depuis le 2026-12-06 (décision de Gautier) : le lundi seul retardait une version
-      // mûre de près d'une semaine. La fenêtre 06:00-07:59 UTC ne prend, pour la CRÉATION d'une
-      // branche, que le passage de 06:00 de ce dépôt (cron `0 6,12,18 * * *`) et celui de 06:23 de
-      // l'infra, et absorbe un cron retardé. Une branche déjà ouverte est retargetée, rebasée et
-      // auto-mergée à TOUT passage (`updateNotScheduled` et `automergeSchedule` par défaut).
+      // AUCUN créneau depuis le 2026-12-14 (décision de Gautier) : la fenêtre quotidienne 06:00-07:59 UTC
+      // ne laissait créer la branche qu'au passage de 06:00 ; une version devenue mûre en cours de
+      // journée attendait le lendemain (v0.15.0, mûre le 14/12 à 10:51 UTC, ratée de 4 h). Branche
+      // désormais créée au premier passage après la maturité (cron `0 6,12,18 * * *` de ce dépôt).
+      // Le `schedule` explicite (cron de « at any time ») reste pour qu'aucune règle ajoutée plus haut
+      // ne réimpose un créneau en silence : Renovate applique la DERNIÈRE règle qui matche.
       // ⚠️ Ne touche ni à la maturation ni à l'automerge. La maturation de 3 jours vient de la règle
       // « Épingles regex » (`github-release-attachments` EST horodatée : constaté sur multica-runtime
       // #99, #110, #112, toutes ouvertes à plus de 3 jours de la release) ; l'automerge vient de la
-      // DERNIÈRE règle (daemon, gh, claude-code de multica-runtime, décision du 2026-11-26). Ce
-      // `schedule` ne régit que la
-      // création des branches : l'automerge peut survenir un autre jour, les fenêtres de
-      // déploiement sont gardées en aval par auto-merge-infra (multica-runtime).
-      description: "Daemon multica : même créneau quotidien que le serveur côté infra",
+      // DERNIÈRE règle (daemon, gh, claude-code de multica-runtime, décision du 2026-11-26). Les
+      // fenêtres de DÉPLOIEMENT restent gardées en aval par auto-merge-infra (multica-runtime) : une
+      // PR créée en journée ne déploie rien en heures de travail.
+      description: "Daemon multica : aucun créneau, branche créée dès la maturité (même règle que le serveur côté infra)",
       matchManagers: ["custom.regex"],
       matchPackageNames: ["multica-ai/multica"],
-      schedule: ["* 6-7 * * *"],
+      schedule: ["* * * * *"],
     },
     {
       // Seule exception à « JAMAIS d'automerge » des épingles regex. Décision de Gautier du
