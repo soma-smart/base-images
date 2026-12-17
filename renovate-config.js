@@ -390,6 +390,27 @@ module.exports = {
       platformAutomerge: false,
     },
     {
+      // ⚠️ Le Dockerfile du gabarit porte la version de Python DEUX fois : sur le stage qui installe les
+      // dépendances (`python:3.13-slim`, désactivé par la règle suivante) et sur l'image finale (`base/python:3.13`).
+      // Renovate ne voyait que la seconde : sa PR « docker tag to v3.14 » laissait des extensions compilées pour 3.13
+      // sous un Python 3.14. Build vert, app en CrashLoopBackOff (somind#5, 2026-12-17).
+      // Ne pas les grouper plutôt que de désactiver : deux registres, deux calendriers de publication, donc des PR
+      // à une seule ligne tant que l'un des deux est en retard.
+      // Les correctifs passent par `digest` : ils restent suivis et automergés (règles ci-dessus).
+      // ⚠️ Conséquence : plus rien ne SIGNALE une nouvelle version de Python. La changer est un geste de l'app, sur les
+      // deux lignes `FROM` à la fois (ou `python_version` du gabarit).
+      description: "Bases Python internes : jamais de changement de version de Python (digest seulement)",
+      matchManagers: ["dockerfile"],
+      matchPackageNames: [
+        "registry-dev.soma-smart.cloud/base/python",
+        "registry-dev.soma-smart.cloud/base/python-slim",
+        "ghcr.io/soma-smart/base/python",
+        "ghcr.io/soma-smart/base/python-slim",
+      ],
+      matchUpdateTypes: ["major", "minor", "patch"],
+      enabled: false,
+    },
+    {
       description:
         "Builders publics jetes (CVE non shippees), volontairement non suivis",
       matchManagers: ["dockerfile"],

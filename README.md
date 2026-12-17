@@ -138,6 +138,7 @@ renovate.yml (cron/dispatch)       ▼
 | Famille | Comportement |
 |---|---|
 | `…/base/python` (digest interne) | **automerge** digest/pin (gate = `ci-docker-build`). ⚠️ La règle `pinDigests` est **séparée** de la règle `automerge` : `pinDigests` derrière un `matchUpdateTypes` **ne génère pas** le pin (piège Renovate). |
+| `…/base/python`, `…/base/python-slim` (**version** de Python) | **désactivé** : le robot ne voit que l'image finale, pas le stage qui installe les dépendances, et casserait l'app (somind#5, 2026-12-17). Changer de Python = modifier les **deux** lignes `FROM` ensemble, à la main. ⚠️ Aucune PR ne signale plus une nouvelle version. |
 | `python` (builder slim public) | `enabled: false` — stage jeté, CVE non shippées, volontairement non suivi. |
 | `github-actions` | automerge minor/patch (matures 3 j) et digest (sans délai), SHA-pinnées, pour `actions/*`, `github/*`, `docker/*` seulement ; autres actions → PR revue ; **majors** → Dependency Dashboard. |
 | `pip` / `pep621` | **PR, revue humaine** (pas d'automerge). |
