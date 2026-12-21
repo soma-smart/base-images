@@ -17,7 +17,7 @@
 //   3. deps applicatives (pip/pep621) -> mineur/patch automerge (matures 3j), majeur en PR
 //   4. épingles regex (custom.regex)  -> JAMAIS d'automerge, majeurs en dashboard
 //      (exception : daemon multica, gh et claude-code de multica-runtime, automerge mineur/patch,
-//       cf. la dernière règle — décision de Gautier du 2026-11-26)
+//       cf. la règle « Runtime Multica », avant-dernière — décision de Gautier du 2026-11-26)
 //
 // ⚠️ La famille 4 ne partage AUCUNE `packageRule` avec les trois autres : elles
 // gatent toutes sur `matchManagers`, et un dep extrait par un manager regex se
@@ -80,7 +80,7 @@ module.exports = {
   // ⚠️ Ça n'affaiblit aucune protection sur les PR relues par un humain : là où le timestamp existe
   // (`github-releases`), le seuil de 3 jours continue de s'appliquer. Là où il n'existe
   // pas, il ne protégeait rien — il bloquait. ⚠️ `deb` n'en fournit PAS (lecture du 2026-11-26, non revérifiée le 2026-12-06) : claude-code n'a
-  // aucune maturation côté Renovate (cf. la dernière packageRule). `github-release-attachments`
+  // aucune maturation côté Renovate (cf. la règle « Runtime Multica »). `github-release-attachments`
   // (daemon multica) en fournit un, contrairement à ce qu'affirmait la lecture du 2026-11-26 :
   // démenti le 2026-12-06 (code de la datasource, et multica-runtime #99, #110, #112 ouvertes à
   // plus de 3 jours de la release).
@@ -204,7 +204,7 @@ module.exports = {
       // `renovate --platform=local` sur un Dockerfile type, sans PR.
       // ⚠️ Même racine de confiance que `checksums.txt` : ce hash ne protège pas d'une
       // release recoupée AVANT la PR. Depuis le 2026-11-26 (décision de Gautier) la PR est
-      // AUTO-MERGÉE (cf. dernière packageRule) : plus de relecture humaine du hash, seule la
+      // AUTO-MERGÉE (cf. règle « Runtime Multica ») : plus de relecture humaine du hash, seule la
       // maturité de 3 jours, appliquée ici par la règle « Épingles regex » (`github-release-attachments`
       // est horodatée) puis revérifiée en aval par auto-merge-infra de multica-runtime, protège
       // d'une release compromise (minor/patch, multica-runtime seulement). Le gate `sha256sum -c` du build attrape, lui, une release
@@ -675,7 +675,7 @@ module.exports = {
       // `github-release-attachments` : daemon, constaté le 2026-12-06 ; Trivy non) ;
       // `deb` (claude-code) n'en a pas, donc aucun délai pour lui ici (cf.
       // `minimumReleaseAgeBehaviour` plus haut).
-      description: "Épingles regex — maturation 3j, pas d'automerge (sauf runtime Multica, dernière règle)",
+      description: "Épingles regex — maturation 3j, pas d'automerge (sauf runtime Multica, avant-dernière règle)",
       matchManagers: ["custom.regex"],
       minimumReleaseAge: "3 days",
       internalChecksFilter: "strict",
@@ -716,7 +716,7 @@ module.exports = {
       // ⚠️ Ne touche ni à la maturation ni à l'automerge. La maturation de 3 jours vient de la règle
       // « Épingles regex » (`github-release-attachments` EST horodatée : constaté sur multica-runtime
       // #99, #110, #112, toutes ouvertes à plus de 3 jours de la release) ; l'automerge vient de la
-      // DERNIÈRE règle (daemon, gh, claude-code de multica-runtime, décision du 2026-11-26). Les
+      // règle « Runtime Multica » (avant-dernière ; daemon, gh, claude-code de multica-runtime, décision du 2026-11-26). Les
       // fenêtres de DÉPLOIEMENT restent gardées en aval par auto-merge-infra (multica-runtime) : une
       // PR créée en journée ne déploie rien en heures de travail.
       description: "Daemon multica : aucun créneau, branche créée dès la maturité (même règle que le serveur côté infra)",
@@ -760,18 +760,25 @@ module.exports = {
       automerge: true,
       automergeType: "pr",
       platformAutomerge: false,
-      // Pas de rebase quand la branche est seulement EN RETARD sur main (décision de Gautier du
-      // 2026-12-21) : avec le défaut (`auto` + automerge → `behind-base-branch`), chaque merge d'une
-      // autre PR du dépôt (digest python-slim, claude-code…) rebasait la PR du daemon, dont la CI
-      // repartait : « en cours » au passage suivant, jamais mergée (multica-runtime#144, 21/12 14:52Z).
-      // Avec `conflicted`, une PR verte et sans conflit se merge même si main a bougé : en
-      // automergeType « pr », Renovate ne vérifie que conflit, checks verts et branche non modifiée
+    },
+    {
+      // Pas de rebase quand une branche de multica-runtime est seulement EN RETARD sur main (décisions
+      // de Gautier du 2026-12-21 : d'abord daemon/gh/claude-code, puis toutes ses PR en automerge —
+      // digest python-slim, github-actions, deps pip). Avec le défaut (`auto` + automerge →
+      // `behind-base-branch`), chaque merge d'une PR du dépôt rebasait les autres, dont la CI repartait :
+      // « en cours » au passage suivant, jamais mergées (multica-runtime#144, 21/12 14:52Z). Avec
+      // `conflicted`, une PR verte et sans conflit se merge même si main a bougé : en automergeType
+      // « pr », Renovate ne vérifie que conflit, checks verts et branche non modifiée
       // (lib/workers/repository/update/pr/automerge.ts ; le refus « behind base branch » ne vise que
-      // l'automerge de BRANCHE).
+      // l'automerge de BRANCHE). Sur les PR sans automerge, `auto` valait déjà `conflicted` : rien ne change.
       // ⚠️ Risque accepté (doc Renovate, rebaseWhen) : deux montées mergées l'une après l'autre ne sont
       // pas testées ENSEMBLE sur main. Filet : le build du tag (tag-auto → build.yml : sha256sum -c,
       // compilation de gh, Trivy) refait tout sur le main fusionné, et rien ne se déploie sans lui
-      // (pr-couplee, auto-merge-infra).
+      // (pr-couplee, auto-merge-infra). ⚠️ tag-auto ne coupe un tag que si daemon, gh ou claude-code
+      // changent : un digest python-slim ou une action seuls ne sont rebâtis qu'au tag suivant.
+      // Dernière règle à dessein : rien après elle ne peut réécrire `rebaseWhen`.
+      description: "multica-runtime : pas de rebase d'une branche seulement en retard sur main (automerge même si main a bougé)",
+      matchRepositories: ["soma-smart/multica-runtime"],
       rebaseWhen: "conflicted",
     },
   ],
