@@ -760,18 +760,25 @@ module.exports = {
       automerge: true,
       automergeType: "pr",
       platformAutomerge: false,
-      // Pas de rebase quand la branche est seulement EN RETARD sur main (décision de Gautier du
-      // 2026-12-21) : avec le défaut (`auto` + automerge → `behind-base-branch`), chaque merge d'une
-      // autre PR du dépôt (digest python-slim, claude-code…) rebasait la PR du daemon, dont la CI
-      // repartait : « en cours » au passage suivant, jamais mergée (multica-runtime#144, 21/12 14:52Z).
-      // Avec `conflicted`, une PR verte et sans conflit se merge même si main a bougé : en
-      // automergeType « pr », Renovate ne vérifie que conflit, checks verts et branche non modifiée
+    },
+    {
+      // Pas de rebase quand une branche de multica-runtime est seulement EN RETARD sur main (décisions
+      // de Gautier du 2026-12-21 : d'abord daemon/gh/claude-code, puis toutes ses PR en automerge —
+      // digest python-slim, github-actions, deps pip). Avec le défaut (`auto` + automerge →
+      // `behind-base-branch`), chaque merge d'une PR du dépôt rebasait les autres, dont la CI repartait :
+      // « en cours » au passage suivant, jamais mergées (multica-runtime#144, 21/12 14:52Z). Avec
+      // `conflicted`, une PR verte et sans conflit se merge même si main a bougé : en automergeType
+      // « pr », Renovate ne vérifie que conflit, checks verts et branche non modifiée
       // (lib/workers/repository/update/pr/automerge.ts ; le refus « behind base branch » ne vise que
-      // l'automerge de BRANCHE).
+      // l'automerge de BRANCHE). Sur les PR sans automerge, `auto` valait déjà `conflicted` : rien ne change.
       // ⚠️ Risque accepté (doc Renovate, rebaseWhen) : deux montées mergées l'une après l'autre ne sont
       // pas testées ENSEMBLE sur main. Filet : le build du tag (tag-auto → build.yml : sha256sum -c,
       // compilation de gh, Trivy) refait tout sur le main fusionné, et rien ne se déploie sans lui
-      // (pr-couplee, auto-merge-infra).
+      // (pr-couplee, auto-merge-infra). ⚠️ tag-auto ne coupe un tag que si daemon, gh ou claude-code
+      // changent : un digest python-slim ou une action seuls ne sont rebâtis qu'au tag suivant.
+      // Dernière règle à dessein : rien après elle ne peut réécrire `rebaseWhen`.
+      description: "multica-runtime : pas de rebase d'une branche seulement en retard sur main (automerge même si main a bougé)",
+      matchRepositories: ["soma-smart/multica-runtime"],
       rebaseWhen: "conflicted",
     },
   ],
