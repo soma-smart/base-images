@@ -760,6 +760,19 @@ module.exports = {
       automerge: true,
       automergeType: "pr",
       platformAutomerge: false,
+      // Pas de rebase quand la branche est seulement EN RETARD sur main (décision de Gautier du
+      // 2026-12-21) : avec le défaut (`auto` + automerge → `behind-base-branch`), chaque merge d'une
+      // autre PR du dépôt (digest python-slim, claude-code…) rebasait la PR du daemon, dont la CI
+      // repartait : « en cours » au passage suivant, jamais mergée (multica-runtime#144, 21/12 14:52Z).
+      // Avec `conflicted`, une PR verte et sans conflit se merge même si main a bougé : en
+      // automergeType « pr », Renovate ne vérifie que conflit, checks verts et branche non modifiée
+      // (lib/workers/repository/update/pr/automerge.ts ; le refus « behind base branch » ne vise que
+      // l'automerge de BRANCHE).
+      // ⚠️ Risque accepté (doc Renovate, rebaseWhen) : deux montées mergées l'une après l'autre ne sont
+      // pas testées ENSEMBLE sur main. Filet : le build du tag (tag-auto → build.yml : sha256sum -c,
+      // compilation de gh, Trivy) refait tout sur le main fusionné, et rien ne se déploie sans lui
+      // (pr-couplee, auto-merge-infra).
+      rebaseWhen: "conflicted",
     },
   ],
 };
