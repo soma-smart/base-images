@@ -574,11 +574,15 @@ module.exports = {
       matchUpdateTypes: ["major"],
       automerge: false,
     },
-    // Paquets publiés ENSEMBLE et épinglés l'un à l'autre (`pydantic` exige une version EXACTE de
-    // `pydantic-core` ; `psycopg-binary` doit égaler `psycopg`). Bumpés dans deux PR séparées, chacune
-    // est rouge (`pip` : ResolutionImpossible) et aucune ne peut se merger seule : constaté sur
-    // somind#15/#16/#18/#19 (2026-12-18). Une PR par famille.
-    // ⚠️ `automerge` d'un groupe = ET de ses membres : un majeur dans le groupe le repasse en revue.
+    // Paquets publiés ENSEMBLE et couplés par version. Bumpés dans deux PR séparées, aucune ne peut se
+    // merger seule : `pydantic` exige une version EXACTE de `pydantic-core` (`pip` : ResolutionImpossible,
+    // somind#18/#19) ; `psycopg` refuse à l'IMPORT un `psycopg-binary` d'une autre version (`pip` passe,
+    // l'image casse : AttributeError `ready_c`, somind#15). Une PR mineur/patch par famille, constaté le
+    // 2026-12-18.
+    // ⚠️ Un majeur sort dans sa propre PR `major-<groupe>` (`separateMajorMinor`, défaut), en revue humaine.
+    // ⚠️ Les PR de CORRECTIF CVE ne sont PAS groupées : le défaut de `vulnerabilityAlerts` porte
+    // `groupName: null` et s'applique APRÈS ces règles. Une CVE sur un seul membre redonne une PR seule,
+    // rouge : la fermer, et faire le bump couplé à la main.
     {
       description: "pydantic + pydantic-core : une seule PR",
       matchManagers: ["pip_requirements", "pep621"],
