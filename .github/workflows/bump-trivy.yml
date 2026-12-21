@@ -21,8 +21,8 @@ name: bump-trivy
 # General > Allow GitHub Actions to create and approve pull requests), que seul un admin de l'organisation peut changer.
 on:
   schedule:
-    # 07:30 UTC : hors des nocturnes (mirror 02:00, build 03:00, copie 03:15), qui occupent le même runner (label
-    # `onprem-dev-base-images`) pendant leur exécution, et après la passe Renovate de 06:00.
+    # 07:30 UTC : hors des nocturnes (mirror 02:00, build 03:00, copie 03:15) et des passages Renovate (à la minute 45
+    # de chaque heure), qui occupent le même runner (label `onprem-dev-base-images`, une seule place).
     - cron: "30 7 * * *"
   workflow_dispatch:
     inputs:
