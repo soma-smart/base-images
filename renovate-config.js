@@ -574,6 +574,23 @@ module.exports = {
       matchUpdateTypes: ["major"],
       automerge: false,
     },
+    // Paquets publiés ENSEMBLE et épinglés l'un à l'autre (`pydantic` exige une version EXACTE de
+    // `pydantic-core` ; `psycopg-binary` doit égaler `psycopg`). Bumpés dans deux PR séparées, chacune
+    // est rouge (`pip` : ResolutionImpossible) et aucune ne peut se merger seule : constaté sur
+    // somind#15/#16/#18/#19 (2026-12-18). Une PR par famille.
+    // ⚠️ `automerge` d'un groupe = ET de ses membres : un majeur dans le groupe le repasse en revue.
+    {
+      description: "pydantic + pydantic-core : une seule PR",
+      matchManagers: ["pip_requirements", "pep621"],
+      matchPackageNames: ["pydantic", "pydantic-core", "pydantic_core"],
+      groupName: "pydantic",
+    },
+    {
+      description: "psycopg + psycopg-binary + psycopg-c : une seule PR",
+      matchManagers: ["pip_requirements", "pep621"],
+      matchPackageNames: ["psycopg", "psycopg-binary", "psycopg_binary", "psycopg-c", "psycopg_c"],
+      groupName: "psycopg",
+    },
     // ═════════════════════════════════════════════════════════════════════════
     // Outline — cinquième famille. Le `FROM` de `soma-smart/outline` suit l'image
     // d'entreprise TIERCE ; son bump déclenche `build-and-bump.yml`, qui rebuild,
