@@ -7,7 +7,12 @@ name: renovate
 # Cf. spec 2026-07-06.
 on:
   schedule:
-    - cron: "0 6,12,18 * * *"   # 3x/jour UTC (apres le mirror-dhi de 02:00)
+    # Toutes les heures : Renovate ne merge qu'une PR DEJA verte au moment de son passage. A 3 passages
+    # par jour, une PR dont la branche venait d'etre reecrite (nouvelle version murie) etait toujours
+    # « en cours » a la decision, et une nouvelle version la remplacait avant le passage suivant :
+    # multica-runtime#144 n'a jamais pu s'auto-merger (17-21/12). Un passage horaire merge la derniere
+    # version mure dans l'heure qui suit son build vert. Cadence par defaut de l'App Renovate hebergee.
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       logLevel:
@@ -140,7 +145,7 @@ jobs:
           # d'une nouvelle tentative du même run, si jamais l'éphémérité du pod venait à
           # changer (runner partagé, cache de volume) sans que ce fichier ne bouge.
           RENOVATE_LOG_FILE: ${{ env.JOURNAL }}
-          # ⚠️ NI `debug` (trop bruyant, coûte cher en I/O sur un run 3x/jour) NI `warn`
+          # ⚠️ NI `debug` (trop bruyant, coûte cher en I/O sur un run horaire) NI `warn`
           # (rendrait le gate ROUGE SUR CHAQUE RUN SAIN : `Repository finished`, que le
           # gate exige pour prouver qu'un dépôt a été traité, est journalisé en `info` —
           # `lib/workers/repository/index.ts` — et le flux fichier tombe en `debug` par

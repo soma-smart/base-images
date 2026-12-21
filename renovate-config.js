@@ -689,7 +689,7 @@ module.exports = {
       // AUCUN créneau depuis le 2026-12-14 (décision de Gautier) : la fenêtre quotidienne 06:00-07:59 UTC
       // ne laissait créer la branche qu'au passage de 06:00 ; une version devenue mûre en cours de
       // journée attendait le lendemain (v0.15.0, mûre le 14/12 à 10:51 UTC, ratée de 4 h). Branche
-      // désormais créée au premier passage après la maturité (cron `0 6,12,18 * * *` de ce dépôt).
+      // désormais créée au premier passage après la maturité (cron horaire `0 * * * *` de ce dépôt, depuis le 2026-12-21).
       // Le `schedule` explicite (cron de « at any time ») reste pour qu'aucune règle ajoutée plus haut
       // ne réimpose un créneau en silence : Renovate applique la DERNIÈRE règle qui matche.
       // ⚠️ Ne touche ni à la maturation ni à l'automerge. La maturation de 3 jours vient de la règle
