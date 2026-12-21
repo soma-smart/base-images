@@ -7,7 +7,17 @@ name: renovate
 # Cf. spec 2026-07-06.
 on:
   schedule:
-    - cron: "0 6,12,18 * * *"   # 3x/jour UTC (apres le mirror-dhi de 02:00)
+    # Toutes les heures. Sans auto-merge natif (org Free, depots prives : platformAutomerge false),
+    # Renovate ne merge qu'une PR dont les checks sont DEJA verts a son passage. Toute reecriture de la
+    # branche (version nouvellement mure, rebase sur main) relance la CI : la PR est « en cours » a ce
+    # passage-la et ne peut se merger qu'au SUIVANT, si rien ne l'a reecrite entre-temps. A 3 passages
+    # par jour, ce suivant tombait 6 h plus tard, et le daemon multica sort une version tous les 1 a 3 j :
+    # multica-runtime#144, enfin verte apres le correctif CVE (#142), a ete reecrite en 0.17.0 le 21/12 a
+    # 12:18Z, en cours a la decision. A un passage par heure, la derniere version mure se merge en general
+    # au passage qui suit son build vert ; un rebase sur main entre deux passages peut encore la retarder.
+    # Minute 45 : hors des departs des nocturnes du MEME runner (maxRunners: 1) — mirror-dhi 02:00,
+    # build-python-slim 03:00, copie-alpine 03:15, bump-trivy 07:30.
+    - cron: "45 * * * *"
   workflow_dispatch:
     inputs:
       logLevel:
@@ -140,7 +150,7 @@ jobs:
           # d'une nouvelle tentative du même run, si jamais l'éphémérité du pod venait à
           # changer (runner partagé, cache de volume) sans que ce fichier ne bouge.
           RENOVATE_LOG_FILE: ${{ env.JOURNAL }}
-          # ⚠️ NI `debug` (trop bruyant, coûte cher en I/O sur un run 3x/jour) NI `warn`
+          # ⚠️ NI `debug` (trop bruyant, coûte cher en I/O sur un run horaire) NI `warn`
           # (rendrait le gate ROUGE SUR CHAQUE RUN SAIN : `Repository finished`, que le
           # gate exige pour prouver qu'un dépôt a été traité, est journalisé en `info` —
           # `lib/workers/repository/index.ts` — et le flux fichier tombe en `debug` par
