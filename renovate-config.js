@@ -574,6 +574,27 @@ module.exports = {
       matchUpdateTypes: ["major"],
       automerge: false,
     },
+    // Paquets publiés ENSEMBLE et couplés par version. Bumpés dans deux PR séparées, aucune ne peut se
+    // merger seule : `pydantic` exige une version EXACTE de `pydantic-core` (`pip` : ResolutionImpossible,
+    // somind#18/#19) ; `psycopg` refuse à l'IMPORT un `psycopg-binary` d'une autre version (`pip` passe,
+    // l'image casse : AttributeError `ready_c`, somind#15). Une PR mineur/patch par famille, constaté le
+    // 2026-12-18.
+    // ⚠️ Un majeur sort dans sa propre PR `major-<groupe>` (`separateMajorMinor`, défaut), en revue humaine.
+    // ⚠️ Les PR de CORRECTIF CVE ne sont PAS groupées : le défaut de `vulnerabilityAlerts` porte
+    // `groupName: null` et s'applique APRÈS ces règles. Une CVE sur un seul membre redonne une PR seule,
+    // rouge : la fermer, et faire le bump couplé à la main.
+    {
+      description: "pydantic + pydantic-core : une seule PR",
+      matchManagers: ["pip_requirements", "pep621"],
+      matchPackageNames: ["pydantic", "pydantic-core", "pydantic_core"],
+      groupName: "pydantic",
+    },
+    {
+      description: "psycopg + psycopg-binary + psycopg-c : une seule PR",
+      matchManagers: ["pip_requirements", "pep621"],
+      matchPackageNames: ["psycopg", "psycopg-binary", "psycopg_binary", "psycopg-c", "psycopg_c"],
+      groupName: "psycopg",
+    },
     // ═════════════════════════════════════════════════════════════════════════
     // Outline — cinquième famille. Le `FROM` de `soma-smart/outline` suit l'image
     // d'entreprise TIERCE ; son bump déclenche `build-and-bump.yml`, qui rebuild,
