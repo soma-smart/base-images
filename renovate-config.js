@@ -20,7 +20,8 @@
 //       cf. la règle « Runtime Multica », avant-dernière — décision de Gautier du 2026-11-26)
 // S'y ajoute, pour les SEULS dossiers listés dans `kubernetes.managerFilePatterns` : les images des
 // manifestes Kubernetes -> PR revue (le merge déploie), majeurs en dashboard. Seule exception :
-// l'image nginx de mcp-servers, automerge mineur/patch/digest (décision de Gautier du 2026-12-23).
+// l'image nginx de mcp-servers, automerge mineur/patch (matures 3j) et digest (SANS délai), décision de
+// Gautier du 2026-12-23.
 //
 // ⚠️ La famille 4 ne partage AUCUNE `packageRule` avec les trois autres : elles
 // gatent toutes sur `matchManagers`, et un dep extrait par un manager regex se
@@ -39,7 +40,7 @@ module.exports = {
   // dépôt d'app doit donc recevoir le topic À LA CRÉATION (provisioning d'`infra-datacenter-docs`).
   // Le topic s'écrit en MINUSCULES (GitHub normalise, Renovate compare à l'identique) ; retirer le topic
   // d'un dépôt le sort de la boucle, sans signal non plus.
-  // `base-images` et `mcp-servers` n'ont PAS le topic, à dessein : étendre le périmètre est une décision
+  // `base-images` n'a PAS le topic, à dessein (`mcp-servers` l'a, constaté le 2026-12-23) : étendre le périmètre est une décision
   // de Gautier (README, « Aucun Renovate ne suit cette chaîne »).
   autodiscoverTopics: ["soma-base-bumper"],
   // ⚠️ `infra-datacenter-docs` est EXCLU de la boucle (il ne porte pas le topic ; ce filtre le défend si
@@ -160,11 +161,12 @@ module.exports = {
   ],
   // Dossiers dont les images de manifestes sont suivies. Volontairement une LISTE, pas `k8s/**` : un
   // dépôt n'entre ici que si quelqu'un relit ses PR ou si un filet justifie l'automerge : merger
-  // déploie. Seule preuve que le
-  // suivi marche : la section `kubernetes` du Dependency Dashboard du dépôt.
+  // déploie. Seule preuve que le suivi marche : la section `kubernetes` du Dependency Dashboard du dépôt.
   //   - `servers/<nom>/k8s/`        : soma-smart/mcp-servers
   //   - `k8s/apps/spark/manifests/` et `scripts/incident/` : soma-smart/formation-spark. ⚠️ Sans effet
-  //     tant que ce dépôt ne porte pas le topic `soma-base-bumper`.
+  //     tant que ce dépôt ne porte pas le topic `soma-base-bumper`. ⚠️ Merger formation-spark#31 (noms
+  //     `docker.io/…`) AVANT de poser le topic : sous leur nom de proxy Harbor, curl, busybox et Spark sont
+  //     écartés par la règle « images maison », et seuls les notebooks (quay.io) monteraient.
   kubernetes: {
     managerFilePatterns: [
       "/^servers/[^/]+/k8s/.+\\.ya?ml$/",
@@ -396,7 +398,7 @@ module.exports = {
         "ghcr.io/soma-smart/base/python",
         "ghcr.io/soma-smart/base/python-slim",
         // Alpine (conteneur de job des builds MCP) : copie ghcr de `docker.io/library/alpine`, épinglée par `alpine/Dockerfile`.
-        // ⚠️ INERTE tant que le dépôt consommateur (`mcp-servers`) n'est pas dans le périmètre de Renovate (constaté le 2026-10-19).
+        // Consommateur : `mcp-servers`, qui porte le topic.
         "ghcr.io/soma-smart/base/alpine",
       ],
       pinDigests: true,
@@ -414,7 +416,7 @@ module.exports = {
         "ghcr.io/soma-smart/base/python",
         "ghcr.io/soma-smart/base/python-slim",
         // Alpine (conteneur de job des builds MCP) : copie ghcr de `docker.io/library/alpine`, épinglée par `alpine/Dockerfile`.
-        // ⚠️ INERTE tant que le dépôt consommateur (`mcp-servers`) n'est pas dans le périmètre de Renovate (constaté le 2026-10-19).
+        // Consommateur : `mcp-servers`, qui porte le topic.
         "ghcr.io/soma-smart/base/alpine",
       ],
       matchUpdateTypes: ["digest", "pinDigest"],
@@ -744,13 +746,16 @@ module.exports = {
       enabled: false,
     },
     {
-      // Publiées par la chaîne de build du dépôt lui-même, sous un tag que son auteur choisit.
+      // Publiées par la chaîne de build du dépôt lui-même, sous un tag que son auteur choisit. ⚠️ Écarte
+      // aussi une image publique écrite par un proxy Harbor (`…/dockerhub-proxy/…`) : l'écrire sous son nom
+      // d'origine (`docker.io/…`), sinon elle gèle en silence.
       description: "Manifestes Kubernetes — images maison : non suivies",
       matchManagers: ["kubernetes"],
       matchPackageNames: ["registry-dev.soma-smart.cloud/**"],
       enabled: false,
     },
     {
+      // La maturation ne retient PAS les digests (même limite que pour `github-actions`, plus haut).
       description: "Manifestes Kubernetes — maturation 3j, pas d'automerge par défaut",
       matchManagers: ["kubernetes"],
       minimumReleaseAge: "3 days",
@@ -775,7 +780,9 @@ module.exports = {
       // la CI (`build-pr` ne teste pas cette image) mais le déploiement : un réplica en RollingUpdate et une
       // readinessProbe sur `/healthz`, donc l'ancien pod ne part que si le nouveau répond, et
       // `KubeDeploymentRolloutStuck` prévient sinon. ⚠️ `/healthz` ne prouve pas que le relais vers Outline
-      // fonctionne : une régression là-dessus passerait. ⚠️ Bornée à ce dépôt et à cette image : ne pas
+      // fonctionne : une régression là-dessus passerait. ⚠️ Un digest (même tag reconstruit) est mergé SANS
+      // délai de maturité : risque accepté, un tag piégé chez l'éditeur partirait dans l'heure sur le proxy
+      // qui détient la clé Outline. ⚠️ Bornée à ce dépôt et à cette image : ne pas
       // l'étendre à un Deployment sans readinessProbe, ou en `Recreate`.
       description: "nginx-unprivileged de mcp-servers — automerge mineur/patch/digest",
       matchManagers: ["kubernetes"],
@@ -796,11 +803,12 @@ module.exports = {
     {
       // Driver (`image:`), executors (SPARK_IMAGE) et notebooks (client Spark Connect) montent ensemble.
       // ⚠️ Un groupe réunit les mises à jour DISPONIBLES au moment du passage, il ne garantit pas
-      // l'alignement : vérifier que les trois bougent avant de merger. ⚠️ PAS d'automerge sur ce dépôt
-      // (décision de Gautier du 2026-12-23) : merger relance les notebooks, et ici deux couplages qu'aucun manager ne voit et qu'aucun test ne couvre. Le Python portable téléchargé
-      // par URL doit garder la mineure du Python de l'image notebook (sinon les UDF cassent à l'exécution),
-      // et une reconstruction du notebook peut la changer ; les jars hadoop-aws et AWS suivent le Hadoop de
-      // l'image Spark (sinon le driver ne démarre pas).
+      // l'alignement : vérifier que les trois bougent avant de merger.
+      // ⚠️ PAS d'automerge sur ce dépôt (décision de Gautier du 2026-12-23) : merger les manifestes relance
+      // les notebooks, et deux couplages échappent aux managers comme à tout test automatique. Le Python
+      // portable téléchargé par URL doit garder la mineure du Python de l'image notebook (sinon les UDF
+      // cassent à l'exécution), et une reconstruction du notebook peut la changer ; les jars hadoop-aws et
+      // AWS suivent le Hadoop de l'image Spark (sinon le driver ne démarre pas).
       description: "Spark — driver, executors et notebooks dans une même PR",
       matchPackageNames: ["docker.io/apache/spark", "quay.io/jupyter/pyspark-notebook"],
       groupName: "spark (driver + executors + notebooks)",
