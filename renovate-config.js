@@ -19,9 +19,8 @@
 //      (exception : daemon multica, gh et claude-code de multica-runtime, automerge mineur/patch,
 //       cf. la règle « Runtime Multica », avant-dernière — décision de Gautier du 2026-11-26)
 // S'y ajoute, pour les SEULS dossiers listés dans `kubernetes.managerFilePatterns` : les images des
-// manifestes Kubernetes -> PR revue (le merge déploie), majeurs en dashboard. Exceptions, en
-// automerge mineur/patch/digest (décisions de Gautier du 2026-12-23, cf. leurs règles) : nginx de
-// mcp-servers ; curl et busybox de formation-spark, la nuit.
+// manifestes Kubernetes -> PR revue (le merge déploie), majeurs en dashboard. Seule exception :
+// l'image nginx de mcp-servers, automerge mineur/patch/digest (décision de Gautier du 2026-12-23).
 //
 // ⚠️ La famille 4 ne partage AUCUNE `packageRule` avec les trois autres : elles
 // gatent toutes sur `matchManagers`, et un dep extrait par un manager regex se
@@ -797,30 +796,14 @@ module.exports = {
     {
       // Driver (`image:`), executors (SPARK_IMAGE) et notebooks (client Spark Connect) montent ensemble.
       // ⚠️ Un groupe réunit les mises à jour DISPONIBLES au moment du passage, il ne garantit pas
-      // l'alignement : vérifier que les trois bougent avant de merger. ⚠️ PAS d'automerge, digests compris :
-      // deux couplages qu'aucun manager ne voit et qu'aucun test ne couvre. Le Python portable téléchargé
+      // l'alignement : vérifier que les trois bougent avant de merger. ⚠️ PAS d'automerge sur ce dépôt
+      // (décision de Gautier du 2026-12-23) : merger relance les notebooks, et ici deux couplages qu'aucun manager ne voit et qu'aucun test ne couvre. Le Python portable téléchargé
       // par URL doit garder la mineure du Python de l'image notebook (sinon les UDF cassent à l'exécution),
       // et une reconstruction du notebook peut la changer ; les jars hadoop-aws et AWS suivent le Hadoop de
-      // l'image Spark (sinon le driver ne démarre pas). Prérequis d'un automerge : une CI qui lance une UDF.
+      // l'image Spark (sinon le driver ne démarre pas).
       description: "Spark — driver, executors et notebooks dans une même PR",
       matchPackageNames: ["docker.io/apache/spark", "quay.io/jupyter/pyspark-notebook"],
       groupName: "spark (driver + executors + notebooks)",
-    },
-    {
-      // Conteneurs d'init et de service, sans couplage de version. Merger relance spark-connect et les
-      // notebooks (`Recreate`), donc coupe les sessions ouvertes : la nuit seulement (heures UTC).
-      // `ignoreTests` : ce dépôt n'a aucune CI, et sans check Renovate ne merge jamais. ⚠️ Le retirer le
-      // jour où une CI existe. Si un pod ne repart pas, `KubePodNotReady` prévient.
-      description: "curl et busybox de formation-spark — automerge mineur/patch/digest, la nuit",
-      matchManagers: ["kubernetes"],
-      matchRepositories: ["soma-smart/formation-spark"],
-      matchPackageNames: ["docker.io/curlimages/curl", "docker.io/library/busybox"],
-      matchUpdateTypes: ["minor", "patch", "digest"],
-      automerge: true,
-      automergeType: "pr",
-      platformAutomerge: false,
-      automergeSchedule: ["* 1-3 * * *"],
-      ignoreTests: true,
     },
     {
       // Le daemon `multica` (MULTICA_VERSION de multica-runtime) monte AVEC le serveur Multica,
